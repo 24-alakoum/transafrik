@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { logAudit } from '@/lib/audit'
 import { clientSchema } from '@/lib/validations/client'
+import { revalidatePath } from 'next/cache'
 
 export async function createClientAction(formData: unknown) {
   try {
@@ -36,6 +37,9 @@ export async function createClientAction(formData: unknown) {
       resource: 'clients',
       resourceId: clientData?.id,
     })
+
+    revalidatePath('/dashboard/clients')
+    revalidatePath('/api/data/clients')
 
     return { success: true }
   } catch (err) {
@@ -76,8 +80,47 @@ export async function updateClientAction(clientId: string, formData: unknown) {
       resourceId: clientId,
     })
 
+    revalidatePath('/dashboard/clients')
+    revalidatePath(`/dashboard/clients/${clientId}`)
+    revalidatePath('/api/data/clients')
+
     return { success: true }
   } catch (err) {
     return { success: false, error: { _global: 'Erreur inattendue' } }
   }
 }
+
+export async function deleteClientAction(clientId: string) {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) return { success: false, error: 'Non autorisé' }
+
+    const { data: userData } = (await supabase.from('users').select('company_id').eq('id', user.id).single()) as any
+
+    const { error } = await supabase
+      .from('clients')
+      .delete()
+      .eq('id', clientId)
+      .eq('company_id', userData?.company_id)
+
+    if (error) return { success: false, error: error.message }
+
+    await logAudit({
+      userId: user.id,
+      companyId: userData?.company_id ?? '',
+      action: 'DELETE_CLIENT',
+      resource: 'clients',
+      resourceId: clientId,
+    })
+
+    revalidatePath('/dashboard/clients')
+    revalidatePath('/api/data/clients')
+
+    return { success: true }
+  } catch (err) {
+    return { success: false, error: 'Erreur inattendue' }
+  }
+}
+

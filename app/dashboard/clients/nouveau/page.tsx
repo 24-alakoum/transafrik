@@ -4,6 +4,8 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/queries/keys'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -14,7 +16,8 @@ import Link from 'next/link'
 
 export default function NouveauClientPage() {
   const router = useRouter()
-  const [isPending, startTransition] = React.useTransition()
+  const queryClient = useQueryClient()
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   const {
     register,
@@ -29,24 +32,35 @@ export default function NouveauClientPage() {
     }
   })
 
-  const onSubmit = (data: ClientInput) => {
-    startTransition(async () => {
+  const onSubmit = async (data: ClientInput) => {
+    setIsSubmitting(true)
+    try {
       const result = await createClientAction(data)
       
       if (!result.success && result.error) {
+        setIsSubmitting(false)
         if ('_global' in result.error) {
-          toast.error(result.error._global)
+          toast.error(result.error._global as string)
         } else {
-          Object.entries(result.error).forEach(([field, messages]) => {
+          const fieldErrors = result.error as Record<string, string[]>
+          Object.entries(fieldErrors).forEach(([field, messages]) => {
             setError(field as keyof ClientInput, { type: 'server', message: messages?.[0] })
           })
+          toast.error('Veuillez corriger les erreurs dans le formulaire')
         }
       } else if (result.success) {
         toast.success('Client créé avec succès')
-        router.push(`/dashboard/clients`)
+        await queryClient.invalidateQueries({ queryKey: queryKeys.clients.all() })
+        router.push('/dashboard/clients')
         router.refresh()
+      } else {
+        setIsSubmitting(false)
+        toast.error('Erreur inattendue, veuillez réessayer')
       }
-    })
+    } catch (err: any) {
+      setIsSubmitting(false)
+      toast.error(err?.message || 'Erreur inattendue, veuillez réessayer')
+    }
   }
 
   return (
@@ -169,7 +183,7 @@ export default function NouveauClientPage() {
           <Link href="/dashboard/clients">
             <Button variant="ghost" type="button">Annuler</Button>
           </Link>
-          <Button type="submit" isLoading={isPending}>
+          <Button type="submit" isLoading={isSubmitting}>
             <Save className="w-4 h-4 mr-2" />
             Enregistrer
           </Button>
