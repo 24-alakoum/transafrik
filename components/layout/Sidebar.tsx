@@ -33,6 +33,7 @@ const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['owner', 'admin', 'manager', 'secretary', 'driver', 'accountant', 'dispatcher', 'viewer'] },
   { name: 'Voyages', href: '/dashboard/voyages', icon: MapIcon, roles: ['owner', 'admin', 'manager', 'secretary', 'dispatcher'] },
   { name: 'Camions', href: '/dashboard/camions', icon: Truck, roles: ['owner', 'admin', 'manager', 'secretary', 'dispatcher'] },
+  { name: 'Registre véhicules', href: '/dashboard/camions/registre', icon: FileText, roles: ['owner', 'admin', 'manager', 'secretary', 'dispatcher'] },
   { name: 'Maintenance', href: '/dashboard/camions/maintenance', icon: Wrench, roles: ['owner', 'admin', 'manager'] },
   { name: 'Chauffeurs', href: '/dashboard/chauffeurs', icon: Users, roles: ['owner', 'admin', 'manager', 'secretary'] },
   { name: 'Clients', href: '/dashboard/clients', icon: Building2, roles: ['owner', 'admin', 'manager', 'secretary'] },

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { CardGridSkeleton } from '@/components/ui/Skeleton'
 import { TRUCK_STATUSES } from '@/lib/constants'
-import { Plus, AlertTriangle, Search } from 'lucide-react'
+import { Plus, AlertTriangle, Search, ClipboardList } from 'lucide-react'
 import Link from 'next/link'
 import { CamionCardActions } from './CamionCardActions'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
@@ -101,11 +101,18 @@ export default function CamionsPage() {
             )}
           </p>
         </div>
-        <Link href="/dashboard/camions/nouveau">
-          <Button>
-            <Plus className="w-4 h-4 mr-2" /> Ajouter un camion
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard/camions/registre">
+            <Button variant="outline">
+              <ClipboardList className="w-4 h-4 mr-2" /> Registre
+            </Button>
+          </Link>
+          <Link href="/dashboard/camions/nouveau">
+            <Button>
+              <Plus className="w-4 h-4 mr-2" /> Ajouter un camion
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <CamionsKPIs />

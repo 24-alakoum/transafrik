@@ -6,6 +6,9 @@ import { formatFCFA, formatDate } from '@/lib/utils'
 import { MapPin, Calendar, Truck, User, Building2, Package } from 'lucide-react'
 import { VoyageHeaderActions } from '@/components/voyages/VoyageHeaderActions'
 import { BeneficeVoyageCard } from '@/components/voyages/BeneficeVoyageCard'
+import { TripTimeline } from '@/components/voyages/TripTimeline'
+import { DetentionHistory } from '@/components/voyages/DetentionHistory'
+import { TripTrucksPanel } from '@/components/voyages/TripTrucksPanel'
 
 export default async function VoyageDetailsPage({
   params,
@@ -32,6 +35,24 @@ export default async function VoyageDetailsPage({
     notFound()
   }
 
+  // Fetch trip events (timeline + détentions)
+  const { data: events } = (await supabase
+    .from('trip_events')
+    .select('*')
+    .eq('trip_id', id)
+    .order('event_date', { ascending: true })
+    .order('event_time', { ascending: true })) as any
+
+  // Fetch trip trucks (propres + tiers)
+  const { data: tripTrucks } = (await supabase
+    .from('trip_trucks')
+    .select('*')
+    .eq('trip_id', id)
+    .order('created_at', { ascending: true })) as any
+
+  const tripEvents = events || []
+  const tripTrucksList = tripTrucks || []
+  const isClosed = ['delivered', 'cancelled'].includes(trip.status)
   const statusInfo = TRIP_STATUSES[trip.status as keyof typeof TRIP_STATUSES]
 
   return (
@@ -59,7 +80,7 @@ export default async function VoyageDetailsPage({
       <BeneficeVoyageCard trip={trip} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Colonne gauche (Infos) */}
+        {/* Colonne gauche (Infos + Timeline) */}
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-bg-card rounded-2xl p-6 border border-border-base shadow-sm">
             <h2 className="text-lg font-syne font-semibold text-text-primary mb-6">Itinéraire & Marchandise</h2>
@@ -124,9 +145,26 @@ export default async function VoyageDetailsPage({
               </div>
             </div>
           </div>
+
+          {/* Timeline Maritime */}
+          <TripTimeline
+            tripId={trip.id}
+            initialEvents={tripEvents}
+            isClosed={isClosed}
+          />
+
+          {/* Historique Détentions & Surestaries — visible même après clôture */}
+          <DetentionHistory events={tripEvents} />
+
+          {/* Camions du voyage (propres + tiers) */}
+          <TripTrucksPanel
+            tripId={trip.id}
+            initialTrucks={tripTrucksList}
+            isClosed={isClosed}
+          />
         </div>
 
-        {/* Colonne droite (Intervenants) */}
+        {/* Colonne droite (Intervenants + Finances) */}
         <div className="space-y-6">
           <div className="bg-bg-card rounded-2xl p-6 border border-border-base shadow-sm space-y-6">
             <div>
@@ -168,6 +206,13 @@ export default async function VoyageDetailsPage({
                <p className="text-xs text-text-muted mt-2">Les charges réelles sont détaillées dans le calcul du bénéfice ci-dessus.</p>
              </div>
           </div>
+
+          {trip.notes && (
+            <div className="bg-bg-card rounded-2xl p-5 border border-border-base shadow-sm">
+              <p className="text-sm font-semibold text-text-primary mb-2">Notes & Instructions</p>
+              <p className="text-sm text-text-secondary whitespace-pre-wrap">{trip.notes}</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -2,8 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { EditCamionForm } from './EditCamionForm'
 
-export default async function EditerCamionPage({ params }: { params: { id: string } }) {
-  // In Next.js 15, params is a Promise, so we must await it to get the id
+export default async function EditerCamionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   
   const supabase = await createClient()
