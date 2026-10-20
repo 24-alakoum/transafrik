@@ -73,8 +73,6 @@ export default function ModifierVoyagePage() {
         aller_days: trip.aller_days ?? undefined,
         retour_days: trip.retour_days ?? undefined,
         revenue_fcfa: trip.revenue_fcfa ?? 0,
-        frais_aller_fcfa: trip.frais_aller_fcfa ?? 0,
-        frais_retour_fcfa: trip.frais_retour_fcfa ?? 0,
         status: trip.status || 'draft',
         notes: trip.notes || '',
       })
@@ -316,25 +314,17 @@ export default function ModifierVoyagePage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Input
-              {...register('revenue_fcfa')}
-              type="number"
-              label="Revenu estimé (FCFA)"
-              error={errors.revenue_fcfa?.message}
-            />
-            <Input
-              {...register('frais_aller_fcfa')}
-              type="number"
-              label="Frais aller prévus (FCFA)"
-              error={errors.frais_aller_fcfa?.message}
-            />
-            <Input
-              {...register('frais_retour_fcfa')}
-              type="number"
-              label="Frais retour prévus (FCFA)"
-              error={errors.frais_retour_fcfa?.message}
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Input
+                {...register('revenue_fcfa')}
+                type="number"
+                label="Prix de prestation convenu (FCFA)"
+                placeholder="Ex: 2500000"
+                error={errors.revenue_fcfa?.message}
+              />
+              <p className="text-xs text-text-muted mt-1">Prix convenu avec le client. Les dépenses réelles se saisissent dans la section Dépenses.</p>
+            </div>
           </div>
 
           <div className="form-control w-full">

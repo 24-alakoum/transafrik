@@ -163,19 +163,9 @@ export default async function VoyageDetailsPage({
           
           <div className="bg-bg-card rounded-2xl p-6 border border-border-base shadow-sm space-y-4">
              <div>
-               <p className="text-sm text-text-secondary font-medium mb-1">Revenu attendu</p>
+               <p className="text-sm text-text-secondary font-medium mb-1">Prix de prestation (convenu)</p>
                <p className="text-2xl font-syne font-bold text-success">{formatFCFA(trip.revenue_fcfa)}</p>
-             </div>
-             <div className="divider-dark my-2" />
-             <div className="grid grid-cols-2 gap-4">
-               <div>
-                 <p className="text-sm text-text-secondary font-medium mb-1">Frais aller (prévus)</p>
-                 <p className="font-semibold text-danger">{formatFCFA(trip.frais_aller_fcfa || 0)}</p>
-               </div>
-               <div>
-                 <p className="text-sm text-text-secondary font-medium mb-1">Frais retour (prévus)</p>
-                 <p className="font-semibold text-danger">{formatFCFA(trip.frais_retour_fcfa || 0)}</p>
-               </div>
+               <p className="text-xs text-text-muted mt-2">Les charges réelles sont détaillées dans le calcul du bénéfice ci-dessus.</p>
              </div>
           </div>
         </div>
