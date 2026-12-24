@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatFCFA, formatDate, generateReference, isExpiringSoon, calculateTripFinancials } from '../../lib/utils'
+import { formatFCFA, formatDate, formatTime, generateReference, isExpiringSoon, calculateTripFinancials } from '../../lib/utils'
 
 describe('formatFCFA', () => {
   it('formats positive numbers correctly', () => {
@@ -17,6 +17,12 @@ describe('formatDate', () => {
   it('formats dates to french locale', () => {
     const date = new Date('2026-05-15T12:00:00Z')
     expect(formatDate(date.toISOString())).toContain('mai 2026')
+  })
+})
+
+describe('formatTime', () => {
+  it('removes seconds from PostgreSQL time values', () => {
+    expect(formatTime('15:40:00')).toBe('15:40')
   })
 })
 

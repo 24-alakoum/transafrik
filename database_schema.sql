@@ -544,6 +544,7 @@ CREATE TABLE trip_events (
     'return',
     'note'
   )),
+  driver_name TEXT,
   location TEXT,
   event_date DATE NOT NULL,
   event_time TIME,
@@ -576,6 +577,10 @@ CREATE TABLE trip_trucks (
   cargo_description TEXT,
   cargo_weight_kg NUMERIC(10,2) CHECK (cargo_weight_kg >= 0),
   bl_references TEXT,
+  client_name TEXT,
+  loading_location TEXT,
+  unloading_date DATE,
+  is_external_bl BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   UNIQUE(trip_id, plate)
 );
@@ -608,5 +613,7 @@ CREATE POLICY "Company isolation for vehicle_registry" ON vehicle_registry
   FOR ALL USING (company_id = public.auth_company_id());
 
 CREATE INDEX trip_events_trip_timeline_idx ON trip_events (trip_id, event_date, event_time);
+CREATE INDEX trip_events_driver_timeline_idx ON trip_events (trip_id, driver_name, event_date, event_time);
 CREATE INDEX trip_trucks_company_plate_idx ON trip_trucks (company_id, plate);
+CREATE INDEX trip_trucks_registry_details_idx ON trip_trucks (company_id, trip_id, plate, unloading_date);
 CREATE INDEX vehicle_registry_company_activity_idx ON vehicle_registry (company_id, last_seen_at DESC);

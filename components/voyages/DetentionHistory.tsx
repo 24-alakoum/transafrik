@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { Timer, BadgeAlert, AlertCircle, TrendingDown } from 'lucide-react'
-import { formatFCFA, formatDate } from '@/lib/utils'
+import { formatFCFA, formatDate, formatTime } from '@/lib/utils'
 
 interface TripEvent {
   id: string
@@ -144,7 +144,7 @@ export function DetentionHistory({ events }: DetentionHistoryProps) {
                     </div>
                     <p className="text-xs text-text-muted mt-0.5">
                       {formatDate(event.event_date)}
-                      {event.event_time && ` à ${event.event_time}`}
+                      {event.event_time && ` à ${formatTime(event.event_time)}`}
                       {event.location && ` · ${event.location}`}
                     </p>
                     {event.description && (

@@ -84,6 +84,13 @@ export function formatDateInput(date: string | Date | null | undefined): string 
   }
 }
 
+/** Formate une heure PostgreSQL TIME en HH:mm. */
+export function formatTime(time: string | null | undefined): string {
+  if (!time) return ''
+  const match = time.match(/^([01]\d|2[0-3]):([0-5]\d)/)
+  return match ? `${match[1]}:${match[2]}` : time
+}
+
 // ── Vérification expiration ──────────────────────────
 /**
  * Vérifie si une date est dans les N jours à venir.

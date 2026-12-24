@@ -52,6 +52,10 @@ export default async function VoyageDetailsPage({
 
   const tripEvents = events || []
   const tripTrucksList = tripTrucks || []
+  const availableDrivers = Array.from(new Set([
+    trip.drivers?.full_name,
+    ...tripTrucksList.map((truck: any) => truck.driver_name),
+  ].filter((name): name is string => Boolean(name?.trim()))))
   const isClosed = ['delivered', 'cancelled'].includes(trip.status)
   const statusInfo = TRIP_STATUSES[trip.status as keyof typeof TRIP_STATUSES]
 
@@ -150,6 +154,8 @@ export default async function VoyageDetailsPage({
           <TripTimeline
             tripId={trip.id}
             initialEvents={tripEvents}
+            availableDrivers={availableDrivers}
+            primaryDriverName={trip.drivers?.full_name}
             isClosed={isClosed}
           />
 

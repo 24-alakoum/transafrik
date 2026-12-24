@@ -6,19 +6,21 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { formatFCFA, formatDate } from '@/lib/utils'
+import { formatFCFA, formatDate, formatTime } from '@/lib/utils'
 import {
   createTripEventAction,
   updateTripEventAction,
   deleteTripEventAction,
+} from '@/app/dashboard/voyages/[id]/actions-events'
+import {
   tripEventSchema,
   EVENT_TYPE_LABELS,
   type TripEventInput,
-} from '@/app/dashboard/voyages/[id]/actions-events'
+} from '@/lib/validations/trip-event'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   MapPin, Ship, Package, AlertTriangle, FileText, Clock, Timer,
-  CheckCircle2, Truck, Anchor, Warehouse, Plus, Edit2, Trash2,
+  CheckCircle2, Truck, Anchor, Plus, Edit2, Trash2,
   BadgeAlert, ChevronDown, ChevronUp,
 } from 'lucide-react'
 
@@ -26,7 +28,8 @@ import {
 
 interface TripEvent {
   id: string
-  event_type: string
+  event_type: TripEventInput['event_type']
+  driver_name?: string | null
   location?: string | null
   event_date: string
   event_time?: string | null
@@ -40,6 +43,8 @@ interface TripEvent {
 interface TripTimelineProps {
   tripId: string
   initialEvents?: TripEvent[]
+  availableDrivers?: string[]
+  primaryDriverName?: string | null
   isClosed?: boolean
 }
 
@@ -81,16 +86,45 @@ const EVENT_COLORS: Record<string, string> = {
 
 const DETENTION_TYPES = ['detention_start', 'detention_end', 'demurrage_start', 'demurrage_end']
 
+function buildDriverGroups(
+  events: TripEvent[],
+  availableDrivers: string[],
+  primaryDriverName?: string | null
+) {
+  const driverNames = Array.from(new Set([
+    primaryDriverName,
+    ...availableDrivers,
+  ].filter((name): name is string => Boolean(name?.trim()))))
+
+  const groups = new Map<string, TripEvent[]>()
+  driverNames.forEach((name) => groups.set(name, []))
+
+  events.forEach((event) => {
+    const driverName = event.driver_name?.trim() || primaryDriverName || 'Chauffeur non affecté'
+    if (!groups.has(driverName)) groups.set(driverName, [])
+    groups.get(driverName)?.push(event)
+  })
+
+  return Array.from(groups.entries()).map(([driverName, driverEvents]) => ({
+    driverName,
+    events: driverEvents,
+  }))
+}
+
 // ── Event Form Modal ──────────────────────────────────────────────────────────
 
 function EventFormModal({
   tripId,
   event,
+  availableDrivers,
+  primaryDriverName,
   onClose,
   onSaved,
 }: {
   tripId: string
   event?: TripEvent | null
+  availableDrivers: string[]
+  primaryDriverName?: string | null
   onClose: () => void
   onSaved: () => void
 }) {
@@ -98,9 +132,10 @@ function EventFormModal({
   const isEditing = !!event
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm<TripEventInput>({
-    resolver: zodResolver(tripEventSchema) as any,
+    resolver: zodResolver(tripEventSchema),
     defaultValues: {
-      event_type: (event?.event_type as any) || 'checkpoint',
+      event_type: event?.event_type || 'checkpoint',
+      driver_name: event?.driver_name || primaryDriverName || availableDrivers[0] || '',
       location: event?.location || '',
       event_date: event?.event_date || new Date().toISOString().split('T')[0],
       event_time: event?.event_time || '',
@@ -127,7 +162,7 @@ function EventFormModal({
         onClose()
       } else {
         const errMsg = result.error && '_global' in result.error
-          ? (result.error as any)._global
+          ? String(result.error._global)
           : 'Erreur lors de l\'enregistrement'
         toast.error(errMsg)
       }
@@ -155,7 +190,7 @@ function EventFormModal({
       <form id="event-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="form-control w-full">
           <label className="label pt-0">
-            <span className="label-text text-text-secondary font-medium">Type d'événement *</span>
+            <span className="label-text text-text-secondary font-medium">Type d&apos;événement *</span>
           </label>
           <select {...register('event_type')} className="select select-bordered bg-bg-surface border-border-base w-full">
             {Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => (
@@ -163,6 +198,19 @@ function EventFormModal({
             ))}
           </select>
         </div>
+
+        <Input
+          {...register('driver_name')}
+          label="Chauffeur *"
+          placeholder="Nom du chauffeur"
+          list="trip-driver-suggestions"
+          error={errors.driver_name?.message}
+        />
+        <datalist id="trip-driver-suggestions">
+          {availableDrivers.map((driverName) => (
+            <option key={driverName} value={driverName} />
+          ))}
+        </datalist>
 
         <div className="grid grid-cols-2 gap-3">
           <Input
@@ -225,7 +273,13 @@ function EventFormModal({
 
 // ── Main Timeline Component ───────────────────────────────────────────────────
 
-export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: TripTimelineProps) {
+export function TripTimeline({
+  tripId,
+  initialEvents = [],
+  availableDrivers = [],
+  primaryDriverName,
+  isClosed = false,
+}: TripTimelineProps) {
   const [events, setEvents] = React.useState<TripEvent[]>(initialEvents)
   const [showForm, setShowForm] = React.useState(false)
   const [editingEvent, setEditingEvent] = React.useState<TripEvent | null>(null)
@@ -245,6 +299,8 @@ export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: T
       setIsRefreshing(false)
     }
   }, [tripId])
+
+  const driverGroups = buildDriverGroups(events, availableDrivers, primaryDriverName)
 
   const handleDelete = async (eventId: string) => {
     if (!confirm('Supprimer cet événement ?')) return
@@ -299,7 +355,7 @@ export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: T
       {/* Timeline body */}
       {!isCollapsed && (
         <div className="p-5">
-          {events.length === 0 ? (
+          {driverGroups.length === 0 ? (
             <div className="text-center py-8 text-text-muted">
               <Clock className="w-8 h-8 mx-auto mb-2 opacity-40" />
               <p className="text-sm">Aucun événement enregistré.</p>
@@ -308,12 +364,28 @@ export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: T
               )}
             </div>
           ) : (
-            <div className="relative">
-              {/* Vertical line */}
-              <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-border-base" />
+            <div className="space-y-6">
+              {driverGroups.map(({ driverName, events: driverEvents }) => (
+                <div key={driverName} className="border border-border-base rounded-xl p-4 bg-bg-surface/40">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-9 h-9 rounded-full bg-accent/15 text-accent flex items-center justify-center">
+                      <Truck className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-text-primary">{driverName}</p>
+                      <p className="text-xs text-text-muted">
+                        {driverEvents.length} étape{driverEvents.length !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="space-y-4">
-                {events.map((event, idx) => {
+                  {driverEvents.length === 0 ? (
+                    <p className="text-xs text-text-muted pl-12">Aucune étape enregistrée pour ce chauffeur.</p>
+                  ) : (
+                    <div className="relative">
+                      <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-border-base" />
+                      <div className="space-y-4">
+                        {driverEvents.map((event) => {
                   const color = EVENT_COLORS[event.event_type] || EVENT_COLORS.note
                   const icon = EVENT_ICONS[event.event_type] || <FileText className="w-4 h-4" />
                   const label = EVENT_TYPE_LABELS[event.event_type] || event.event_type
@@ -338,7 +410,7 @@ export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: T
                             </div>
                             <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
                               <span>{formatDate(event.event_date)}</span>
-                              {event.event_time && <span>à {event.event_time}</span>}
+                              {event.event_time && <span>à {formatTime(event.event_time)}</span>}
                               {event.location && (
                                 <>
                                   <span>·</span>
@@ -389,8 +461,12 @@ export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: T
                       </div>
                     </div>
                   )
-                })}
-              </div>
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -401,6 +477,8 @@ export function TripTimeline({ tripId, initialEvents = [], isClosed = false }: T
         <EventFormModal
           tripId={tripId}
           event={editingEvent}
+          availableDrivers={availableDrivers}
+          primaryDriverName={primaryDriverName}
           onClose={() => { setShowForm(false); setEditingEvent(null) }}
           onSaved={refreshEvents}
         />

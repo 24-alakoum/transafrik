@@ -42,7 +42,18 @@ export async function GET(req: Request) {
     // Comptabiliser les camions explicitement associés à un voyage de l'année.
     const { data: yearTripTrucks, error: statsError } = await (supabase
       .from('trip_trucks') as any)
-      .select('plate, trip_id, trips!inner(departure_date)')
+      .select(`
+        *,
+        trips!inner(
+          id,
+          reference,
+          origin,
+          destination,
+          departure_date,
+          arrival_date,
+          clients(name)
+        )
+      `)
       .eq('company_id', userData.company_id)
       .gte('trips.departure_date', yearStart)
       .lte('trips.departure_date', yearEnd)
@@ -97,8 +108,35 @@ export async function GET(req: Request) {
       }
     }
 
+    const journeys = (yearTripTrucks || []).map((entry: any) => {
+      const trip = Array.isArray(entry.trips) ? entry.trips[0] : entry.trips
+      const tripClient = Array.isArray(trip?.clients) ? trip.clients[0] : trip?.clients
+      return {
+        id: entry.id,
+        trip_id: entry.trip_id,
+        trip_reference: trip?.reference || '-',
+        departure_date: trip?.departure_date || null,
+        arrival_date: trip?.arrival_date || null,
+        origin: trip?.origin || '-',
+        destination: trip?.destination || '-',
+        plate: entry.plate,
+        is_own_truck: entry.is_own_truck,
+        transport_company: entry.transport_company,
+        driver_name: entry.driver_name,
+        driver_phone: entry.driver_phone,
+        cargo_description: entry.cargo_description,
+        cargo_weight_kg: entry.cargo_weight_kg,
+        bl_references: entry.bl_references,
+        client_name: entry.client_name || tripClient?.name || null,
+        loading_location: entry.loading_location,
+        unloading_date: entry.unloading_date,
+        is_external_bl: entry.is_external_bl,
+      }
+    })
+
     return NextResponse.json({
       data: Array.from(entriesByPlate.values()),
+      journeys,
       year,
     })
   } catch (err: any) {

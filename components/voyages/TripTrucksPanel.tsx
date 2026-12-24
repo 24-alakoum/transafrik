@@ -10,11 +10,13 @@ import { Modal } from '@/components/ui/Modal'
 import {
   addTripTruckAction,
   removeTripTruckAction,
-  tripTruckSchema,
-  type TripTruckInput,
 } from '@/app/dashboard/voyages/[id]/actions-trucks'
 import {
-  Truck, Plus, Trash2, Building2, User, Package, ExternalLink,
+  tripTruckSchema,
+  type TripTruckInput,
+} from '@/lib/validations/trip-truck'
+import {
+  Truck, Plus, Trash2, Building2, User, Package, CalendarDays, MapPin,
 } from 'lucide-react'
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -30,6 +32,10 @@ interface TripTruckEntry {
   cargo_description?: string | null
   cargo_weight_kg?: number | null
   bl_references?: string | null
+  client_name?: string | null
+  loading_location?: string | null
+  unloading_date?: string | null
+  is_external_bl?: boolean
   created_at: string
 }
 
@@ -63,6 +69,10 @@ function AddTruckModal({
       cargo_description: '',
       cargo_weight_kg: undefined,
       bl_references: '',
+      client_name: '',
+      loading_location: '',
+      unloading_date: '',
+      is_external_bl: false,
     },
   })
 
@@ -114,6 +124,11 @@ function AddTruckModal({
           <span className="text-sm text-text-secondary">Ce camion fait partie de notre flotte</span>
         </label>
 
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" {...register('is_external_bl')} className="checkbox checkbox-sm" />
+          <span className="text-sm text-text-secondary">Ce camion transporte un BL tiers / externe</span>
+        </label>
+
         {!isOwn && (
           <div className="p-3 bg-bg-surface rounded-xl border border-border-base space-y-3">
             <p className="text-xs font-semibold text-text-muted uppercase tracking-wide">Informations du transporteur tiers</p>
@@ -156,6 +171,25 @@ function AddTruckModal({
             placeholder="Ex: BL-001, BL-002"
           />
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input
+            {...register('client_name')}
+            label="Client / propriétaire du BL"
+            placeholder="Ex: Groupe Vespero SARL"
+          />
+          <Input
+            {...register('loading_location')}
+            label="Lieu de chargement"
+            placeholder="Ex: Port de Dakar"
+          />
+        </div>
+
+        <Input
+          {...register('unloading_date')}
+          type="date"
+          label="Date de déchargement"
+        />
       </form>
     </Modal>
   )
@@ -260,6 +294,11 @@ export function TripTrucksPanel({ tripId, initialTrucks = [], isClosed = false }
                       }`}>
                         {truck.is_own_truck ? 'Notre flotte' : 'Sous-traitant'}
                       </span>
+                      {truck.is_external_bl && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-purple-500/20 text-purple-400">
+                          BL tiers
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-text-muted">
@@ -277,6 +316,21 @@ export function TripTrucksPanel({ tripId, initialTrucks = [], isClosed = false }
                       {truck.cargo_description && (
                         <span className="flex items-center gap-1">
                           <Package className="w-3 h-3" />{truck.cargo_description}
+                        </span>
+                      )}
+                      {truck.client_name && (
+                        <span className="flex items-center gap-1">
+                          <Building2 className="w-3 h-3" />Client : {truck.client_name}
+                        </span>
+                      )}
+                      {truck.loading_location && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3" />Chargement : {truck.loading_location}
+                        </span>
+                      )}
+                      {truck.unloading_date && (
+                        <span className="flex items-center gap-1">
+                          <CalendarDays className="w-3 h-3" />Déchargement : {new Date(`${truck.unloading_date}T00:00:00`).toLocaleDateString('fr-FR')}
                         </span>
                       )}
                     </div>

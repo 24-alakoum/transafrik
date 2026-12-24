@@ -3,8 +3,30 @@
 import * as React from 'react'
 import { Button } from '@/components/ui/Button'
 import { TableSkeleton } from '@/components/ui/Skeleton'
-import { Truck, BarChart3, Building2, CalendarDays, ArrowUpDown, TrendingUp } from 'lucide-react'
+import { Truck, BarChart3, Building2, CalendarDays, ArrowUpDown, TrendingUp, MapPin, User, Package, FileText } from 'lucide-react'
 import Link from 'next/link'
+
+interface RegistryJourney {
+  id: string
+  trip_id: string
+  trip_reference: string
+  departure_date: string | null
+  arrival_date: string | null
+  origin: string
+  destination: string
+  plate: string
+  is_own_truck: boolean
+  transport_company?: string | null
+  driver_name?: string | null
+  driver_phone?: string | null
+  cargo_description?: string | null
+  cargo_weight_kg?: number | null
+  bl_references?: string | null
+  client_name?: string | null
+  loading_location?: string | null
+  unloading_date?: string | null
+  is_external_bl?: boolean
+}
 
 interface RegistryEntry {
   id: string
@@ -20,6 +42,7 @@ interface RegistryEntry {
 
 export default function RegistreCamionsPage() {
   const [data, setData] = React.useState<RegistryEntry[]>([])
+  const [journeys, setJourneys] = React.useState<RegistryJourney[]>([])
   const [year, setYear] = React.useState(new Date().getFullYear().toString())
   const [isLoading, setIsLoading] = React.useState(true)
   const [sortField, setSortField] = React.useState<'year_trip_count' | 'plate' | 'last_seen_at'>('year_trip_count')
@@ -32,6 +55,7 @@ export default function RegistreCamionsPage() {
       if (res.ok) {
         const json = await res.json()
         setData(json.data || [])
+        setJourneys(json.journeys || [])
       }
     } finally {
       setIsLoading(false)
@@ -220,6 +244,98 @@ export default function RegistreCamionsPage() {
                     </tr>
                   ))
                 )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && (
+        <div className="bg-bg-card rounded-2xl border border-border-base shadow-sm overflow-hidden">
+          <div className="p-5 border-b border-border-base">
+            <h2 className="text-lg font-syne font-semibold text-text-primary">Historique détaillé des voyages</h2>
+            <p className="text-xs text-text-muted mt-1">Une ligne par camion enregistré sur chaque voyage.</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead className="bg-bg-surface text-text-secondary font-medium border-b border-border-base">
+                <tr>
+                  <th className="px-5 py-4">Date</th>
+                  <th className="px-5 py-4">Voyage / trajet</th>
+                  <th className="px-5 py-4">Camion</th>
+                  <th className="px-5 py-4">Chauffeur</th>
+                  <th className="px-5 py-4">Marchandise</th>
+                  <th className="px-5 py-4">Client / BL</th>
+                  <th className="px-5 py-4">Chargement</th>
+                  <th className="px-5 py-4">Déchargement</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-base">
+                {journeys.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-6 py-12 text-center text-text-muted">
+                      Aucun camion enregistré dans les voyages de {year}.
+                    </td>
+                  </tr>
+                ) : journeys.map(journey => (
+                  <tr key={journey.id} className="hover:bg-bg-raised/50 transition-colors">
+                    <td className="px-5 py-4 text-text-secondary">
+                      {journey.departure_date
+                        ? new Date(`${journey.departure_date}T00:00:00`).toLocaleDateString('fr-FR')
+                        : '-'}
+                    </td>
+                    <td className="px-5 py-4">
+                      <Link href={`/dashboard/voyages/${journey.trip_id}`} className="font-semibold text-accent hover:underline">
+                        {journey.trip_reference}
+                      </Link>
+                      <p className="text-xs text-text-muted mt-1 flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />{journey.origin} → {journey.destination}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <Truck className="w-4 h-4 text-text-muted" />
+                        <span className="font-semibold text-text-primary">{journey.plate}</span>
+                      </div>
+                      <p className="text-xs text-text-muted mt-1">
+                        {journey.is_own_truck ? 'Notre flotte' : journey.transport_company || 'Sous-traitant'}
+                      </p>
+                      {journey.is_external_bl && (
+                        <span className="inline-flex mt-1 text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400">BL tiers</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      {journey.driver_name ? (
+                        <div>
+                          <p className="text-text-primary flex items-center gap-1"><User className="w-3 h-3" />{journey.driver_name}</p>
+                          {journey.driver_phone && <p className="text-xs text-text-muted mt-1">{journey.driver_phone}</p>}
+                        </div>
+                      ) : '-'}
+                    </td>
+                    <td className="px-5 py-4">
+                      {journey.cargo_description ? (
+                        <div>
+                          <p className="text-text-primary flex items-center gap-1"><Package className="w-3 h-3" />{journey.cargo_description}</p>
+                          {journey.cargo_weight_kg && <p className="text-xs text-text-muted mt-1">{journey.cargo_weight_kg} kg</p>}
+                        </div>
+                      ) : '-'}
+                    </td>
+                    <td className="px-5 py-4">
+                      <p className="text-text-primary">{journey.client_name || '-'}</p>
+                      {journey.bl_references && (
+                        <p className="text-xs text-text-muted mt-1 flex items-center gap-1"><FileText className="w-3 h-3" />{journey.bl_references}</p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4 text-text-secondary">
+                      {journey.loading_location || '-'}
+                    </td>
+                    <td className="px-5 py-4 text-text-secondary">
+                      {journey.unloading_date
+                        ? new Date(`${journey.unloading_date}T00:00:00`).toLocaleDateString('fr-FR')
+                        : '-'}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
