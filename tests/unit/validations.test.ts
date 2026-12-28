@@ -50,6 +50,37 @@ describe('Validations', () => {
       }
       expect(voyageSchema.safeParse(payload).success).toBe(false)
     })
+
+    it('requires a fleet truck when the source is own', () => {
+      const payload = {
+        origin: 'Bamako',
+        destination: 'Dakar',
+        truck_source: 'own',
+      }
+      expect(voyageSchema.safeParse(payload).success).toBe(false)
+    })
+
+    it('requires a plate when the source is third party', () => {
+      const payload = {
+        origin: 'Bamako',
+        destination: 'Dakar',
+        truck_source: 'third_party',
+        transport_company: 'Trans Sahel',
+      }
+      expect(voyageSchema.safeParse(payload).success).toBe(false)
+    })
+
+    it('accepts a third-party truck with its plate', () => {
+      const payload = {
+        origin: 'Bamako',
+        destination: 'Dakar',
+        truck_source: 'third_party',
+        third_party_plate: 'AB-1234-C',
+        transport_company: 'Trans Sahel',
+        third_party_driver_name: 'Amadou',
+      }
+      expect(voyageSchema.safeParse(payload).success).toBe(true)
+    })
   })
   
   describe('camionSchema', () => {

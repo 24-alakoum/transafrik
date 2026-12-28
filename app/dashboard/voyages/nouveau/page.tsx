@@ -39,7 +39,8 @@ export default function NouveauVoyagePage() {
     defaultValues: {
       status: 'draft',
       revenue_fcfa: 0,
-      cargo_weight_kg: 0
+      cargo_weight_kg: 0,
+      truck_source: 'own',
     }
   })
 
@@ -47,6 +48,7 @@ export default function NouveauVoyagePage() {
   const pArr = watch('port_arrival_date')
   const pDep = watch('port_departure_date')
   const arr = watch('arrival_date')
+  const truckSource = watch('truck_source')
 
   React.useEffect(() => {
     if (dep && pArr) {
@@ -67,8 +69,14 @@ export default function NouveauVoyagePage() {
       // Nettoyage des chaînes vides pour les UUIDs
       const payload = { ...data }
       if (!payload.client_id) payload.client_id = null
-      if (!payload.truck_id) payload.truck_id = null
       if (!payload.driver_id) payload.driver_id = null
+
+      if (payload.truck_source === 'third_party') {
+        payload.truck_id = null
+        payload.driver_id = null
+      } else if (!payload.truck_id) {
+        payload.truck_id = null
+      }
 
       const result = await createVoyageAction(payload)
       
@@ -192,22 +200,61 @@ export default function NouveauVoyagePage() {
             </div>
 
             <div className="form-control w-full">
-              <label className="label pt-0"><span className="label-text text-text-secondary font-medium">Camion</span></label>
-              <select {...register('truck_id')} className="select select-bordered bg-bg-surface border-border-base w-full">
-                <option value="">Sélectionner un camion</option>
-                {trucks.map(t => <option key={t.id} value={t.id}>{t.plate}</option>)}
+              <label className="label pt-0"><span className="label-text text-text-secondary font-medium">Type de camion *</span></label>
+              <select {...register('truck_source')} className="select select-bordered bg-bg-surface border-border-base w-full">
+                <option value="own">Notre camion</option>
+                <option value="third_party">Camion tiers / sous-traitant</option>
               </select>
-              {errors.truck_id && <span className="text-danger text-xs mt-1">{errors.truck_id.message}</span>}
             </div>
 
-            <div className="form-control w-full">
-              <label className="label pt-0"><span className="label-text text-text-secondary font-medium">Chauffeur</span></label>
-              <select {...register('driver_id')} className="select select-bordered bg-bg-surface border-border-base w-full">
-                <option value="">Sélectionner un chauffeur</option>
-                {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
-              </select>
-              {errors.driver_id && <span className="text-danger text-xs mt-1">{errors.driver_id.message}</span>}
-            </div>
+            {truckSource === 'own' ? (
+              <>
+                <div className="form-control w-full">
+                  <label className="label pt-0"><span className="label-text text-text-secondary font-medium">Camion *</span></label>
+                  <select {...register('truck_id')} className="select select-bordered bg-bg-surface border-border-base w-full">
+                    <option value="">Sélectionner un camion</option>
+                    {trucks.map(t => <option key={t.id} value={t.id}>{t.plate}</option>)}
+                  </select>
+                  {errors.truck_id && <span className="text-danger text-xs mt-1">{errors.truck_id.message}</span>}
+                </div>
+
+                <div className="form-control w-full">
+                  <label className="label pt-0"><span className="label-text text-text-secondary font-medium">Chauffeur</span></label>
+                  <select {...register('driver_id')} className="select select-bordered bg-bg-surface border-border-base w-full">
+                    <option value="">Sélectionner un chauffeur</option>
+                    {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+                  </select>
+                  {errors.driver_id && <span className="text-danger text-xs mt-1">{errors.driver_id.message}</span>}
+                </div>
+              </>
+            ) : (
+              <>
+                <Input
+                  {...register('third_party_plate')}
+                  label="Immatriculation du camion tiers *"
+                  placeholder="Ex: AB-1234-C"
+                  error={errors.third_party_plate?.message}
+                />
+                <Input
+                  {...register('transport_company')}
+                  label="Société de transport"
+                  placeholder="Ex: Trans Sahel SARL"
+                  error={errors.transport_company?.message}
+                />
+                <Input
+                  {...register('third_party_driver_name')}
+                  label="Nom du chauffeur tiers"
+                  placeholder="Ex: Amadou"
+                  error={errors.third_party_driver_name?.message}
+                />
+                <Input
+                  {...register('third_party_driver_phone')}
+                  label="Téléphone du chauffeur tiers"
+                  placeholder="Ex: +223 70 00 00 00"
+                  error={errors.third_party_driver_phone?.message}
+                />
+              </>
+            )}
           </div>
         </div>
 

@@ -68,10 +68,20 @@ export async function createVoyageAction(formData: unknown) {
     const randomStr = Math.random().toString(36).substring(2, 6).toUpperCase()
     const reference = `TRP-${dateStr}-${randomStr}`
 
+    const {
+      truck_source,
+      third_party_plate,
+      transport_company,
+      third_party_driver_name,
+      third_party_driver_phone,
+      ...tripData
+    } = parsed.data
+    const truckSource = truck_source || 'own'
+
     const { data: trip, error } = (await supabase
       .from('trips')
       .insert({
-        ...parsed.data,
+        ...tripData,
         reference,
         company_id: userData.company_id,
         created_by: user.id,
@@ -81,6 +91,80 @@ export async function createVoyageAction(formData: unknown) {
 
     if (error) {
       return { success: false, error: { _global: error.message } }
+    }
+
+    let tripTruckPlate: string | null = null
+    let tripTruckId: string | null = null
+
+    if (truckSource === 'own' && tripData.truck_id) {
+      const { data: truck } = await supabase
+        .from('trucks')
+        .select('id, plate')
+        .eq('id', tripData.truck_id)
+        .eq('company_id', userData.company_id)
+        .maybeSingle() as any
+
+      if (!truck) {
+        await supabase.from('trips').delete().eq('id', trip.id)
+        return { success: false, error: { _global: 'Camion introuvable dans votre flotte' } }
+      }
+
+      tripTruckPlate = truck.plate.trim().toUpperCase()
+      tripTruckId = truck.id
+    } else if (truckSource === 'third_party') {
+      tripTruckPlate = third_party_plate?.trim().toUpperCase() || null
+    }
+
+    if (tripTruckPlate) {
+      const { error: tripTruckError } = await (supabase.from('trip_trucks') as any).insert({
+        company_id: userData.company_id,
+        trip_id: trip.id,
+        truck_id: tripTruckId,
+        plate: tripTruckPlate,
+        is_own_truck: truckSource === 'own',
+        driver_name: truckSource === 'own'
+          ? null
+          : third_party_driver_name?.trim() || null,
+        driver_phone: truckSource === 'own'
+          ? null
+          : third_party_driver_phone?.trim() || null,
+        transport_company: truckSource === 'own'
+          ? null
+          : transport_company?.trim() || null,
+        cargo_description: tripData.cargo_desc?.trim() || tripData.cargo_type?.trim() || null,
+        cargo_weight_kg: tripData.cargo_weight_kg ?? null,
+      })
+
+      if (tripTruckError) {
+        await supabase.from('trips').delete().eq('id', trip.id)
+        return { success: false, error: { _global: tripTruckError.message } }
+      }
+
+      const { data: registryEntry } = await (supabase.from('vehicle_registry') as any)
+        .select('id, trip_count')
+        .eq('company_id', userData.company_id)
+        .eq('plate', tripTruckPlate)
+        .maybeSingle()
+
+      if (registryEntry) {
+        await (supabase.from('vehicle_registry') as any)
+          .update({
+            last_seen_at: new Date().toISOString(),
+            trip_count: (registryEntry.trip_count || 0) + 1,
+          })
+          .eq('id', registryEntry.id)
+      } else {
+        await (supabase.from('vehicle_registry') as any).insert({
+          company_id: userData.company_id,
+          plate: tripTruckPlate,
+          truck_id: tripTruckId,
+          is_own_truck: truckSource === 'own',
+          transport_company: truckSource === 'third_party'
+            ? transport_company?.trim() || null
+            : null,
+          trip_count: 1,
+        })
+      }
     }
 
     // Synchroniser automatiquement le statut du chauffeur et du camion
@@ -203,10 +287,19 @@ export async function updateVoyageAction(id: string, formData: unknown) {
       .eq('id', id)
       .single()
 
+    const {
+      truck_source: _truckSource,
+      third_party_plate: _thirdPartyPlate,
+      transport_company: _transportCompany,
+      third_party_driver_name: _thirdPartyDriverName,
+      third_party_driver_phone: _thirdPartyDriverPhone,
+      ...tripData
+    } = parsed.data
+
     const { error } = await (supabase
       .from('trips') as any)
       .update({
-        ...parsed.data,
+        ...tripData,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)

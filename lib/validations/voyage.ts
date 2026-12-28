@@ -7,6 +7,11 @@ export const voyageSchema = z.object({
   client_id: z.string().uuid('Client invalide').or(z.literal('')).optional().nullable().transform(val => val === '' ? null : val),
   truck_id: z.string().uuid('Camion invalide').or(z.literal('')).optional().nullable().transform(val => val === '' ? null : val),
   driver_id: z.string().uuid('Chauffeur invalide').or(z.literal('')).optional().nullable().transform(val => val === '' ? null : val),
+  truck_source: z.enum(['own', 'third_party']).optional(),
+  third_party_plate: z.string().max(20).optional().nullable(),
+  transport_company: z.string().max(150).optional().nullable(),
+  third_party_driver_name: z.string().max(150).optional().nullable(),
+  third_party_driver_phone: z.string().max(30).optional().nullable(),
   cargo_type: z.string().optional().nullable(),
   cargo_weight_kg: z.coerce
     .number()
@@ -38,6 +43,22 @@ export const voyageSchema = z.object({
     .enum(['draft', 'loading', 'in_transit', 'delivered', 'cancelled', 'disputed'])
     .default('draft'),
   notes: z.string().max(1000).optional().nullable(),
+}).superRefine((data, ctx) => {
+  if (data.truck_source === 'own' && !data.truck_id) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['truck_id'],
+      message: 'Sélectionnez un camion de votre flotte',
+    })
+  }
+
+  if (data.truck_source === 'third_party' && !data.third_party_plate?.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['third_party_plate'],
+      message: 'Immatriculation du camion tiers requise',
+    })
+  }
 })
 
 export type VoyageInput = z.infer<typeof voyageSchema>
