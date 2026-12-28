@@ -7,6 +7,25 @@ import { revalidatePath } from 'next/cache'
 
 // ── Actions ──────────────────────────────────────────────────────────────────
 
+async function validateTripTruck(
+  supabase: any,
+  tripTruckId: string | null | undefined,
+  tripId: string,
+  companyId: string
+) {
+  if (!tripTruckId) return true
+
+  const { data: tripTruck } = await supabase
+    .from('trip_trucks')
+    .select('id')
+    .eq('id', tripTruckId)
+    .eq('trip_id', tripId)
+    .eq('company_id', companyId)
+    .maybeSingle()
+
+  return Boolean(tripTruck)
+}
+
 export async function createTripEventAction(tripId: string, formData: unknown) {
   try {
     const parsed = tripEventSchema.safeParse(formData)
@@ -38,6 +57,10 @@ export async function createTripEventAction(tripId: string, formData: unknown) {
     if (!trip) return { success: false, error: { _global: 'Voyage introuvable' } }
     if (['delivered', 'cancelled'].includes(trip.status)) {
       return { success: false, error: { _global: 'Ce voyage est clôturé et ne peut plus être modifié' } }
+    }
+
+    if (!await validateTripTruck(supabase, parsed.data.trip_truck_id, tripId, userData.company_id)) {
+      return { success: false, error: { _global: 'Camion invalide pour ce voyage' } }
     }
 
     const { data: event, error } = await (supabase.from('trip_events') as any).insert({
@@ -101,6 +124,10 @@ export async function updateTripEventAction(
     if (!trip) return { success: false, error: { _global: 'Voyage introuvable' } }
     if (['delivered', 'cancelled'].includes(trip.status)) {
       return { success: false, error: { _global: 'Ce voyage est clôturé et ne peut plus être modifié' } }
+    }
+
+    if (!await validateTripTruck(supabase, parsed.data.trip_truck_id, tripId, userData.company_id)) {
+      return { success: false, error: { _global: 'Camion invalide pour ce voyage' } }
     }
 
     const { error } = await (supabase.from('trip_events') as any)

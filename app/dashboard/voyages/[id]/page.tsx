@@ -154,6 +154,7 @@ export default async function VoyageDetailsPage({
           <TripTimeline
             tripId={trip.id}
             initialEvents={tripEvents}
+            tripTrucks={tripTrucksList}
             availableDrivers={availableDrivers}
             primaryDriverName={trip.drivers?.full_name}
             isClosed={isClosed}

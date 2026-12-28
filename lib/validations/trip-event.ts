@@ -17,6 +17,10 @@ export const tripEventSchema = z.object({
     'return',
     'note',
   ]),
+  trip_truck_id: z.preprocess(
+    (value) => value === '' ? null : value,
+    z.string().uuid().optional().nullable()
+  ),
   driver_name: z.string().min(1, 'Chauffeur requis').max(120),
   location: z.string().max(200).optional().nullable(),
   event_date: z.string().min(1, 'Date requise'),

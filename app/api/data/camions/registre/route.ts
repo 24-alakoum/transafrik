@@ -50,6 +50,7 @@ export async function GET(req: Request) {
           origin,
           destination,
           departure_date,
+          port_departure_date,
           arrival_date,
           clients(name)
         )
@@ -64,7 +65,7 @@ export async function GET(req: Request) {
     // d'une entrée trip_trucks : on inclut donc aussi leur camion principal.
     const { data: ownTrips } = await supabase
       .from('trips')
-      .select('id, reference, origin, destination, departure_date, status, truck_id, trucks(plate, brand)')
+      .select('id, reference, origin, destination, departure_date, port_departure_date, arrival_date, status, truck_id, trucks(plate, brand)')
       .eq('company_id', userData.company_id)
       .gte('departure_date', yearStart)
       .lte('departure_date', yearEnd) as any
@@ -116,6 +117,7 @@ export async function GET(req: Request) {
         trip_id: entry.trip_id,
         trip_reference: trip?.reference || '-',
         departure_date: trip?.departure_date || null,
+        port_departure_date: trip?.port_departure_date || null,
         arrival_date: trip?.arrival_date || null,
         origin: trip?.origin || '-',
         destination: trip?.destination || '-',
@@ -133,6 +135,35 @@ export async function GET(req: Request) {
         is_external_bl: entry.is_external_bl,
       }
     })
+
+    for (const trip of ownTrips || []) {
+      const truck = Array.isArray(trip.trucks) ? trip.trucks[0] : trip.trucks
+      const plate = truck?.plate?.trim().toUpperCase()
+      if (!plate || tripTruckKeys.has(`${trip.id}:${plate}`)) continue
+
+      journeys.push({
+        id: `legacy-${trip.id}:${plate}`,
+        trip_id: trip.id,
+        trip_reference: trip.reference || '-',
+        departure_date: trip.departure_date || null,
+        port_departure_date: trip.port_departure_date || null,
+        arrival_date: trip.arrival_date || null,
+        origin: trip.origin || '-',
+        destination: trip.destination || '-',
+        plate,
+        is_own_truck: true,
+        transport_company: null,
+        driver_name: null,
+        driver_phone: null,
+        cargo_description: null,
+        cargo_weight_kg: null,
+        bl_references: null,
+        client_name: null,
+        loading_location: null,
+        unloading_date: null,
+        is_external_bl: false,
+      })
+    }
 
     return NextResponse.json({
       data: Array.from(entriesByPlate.values()),

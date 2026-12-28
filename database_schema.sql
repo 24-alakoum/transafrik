@@ -585,6 +585,9 @@ CREATE TABLE trip_trucks (
   UNIQUE(trip_id, plate)
 );
 
+ALTER TABLE trip_events
+  ADD COLUMN trip_truck_id UUID REFERENCES trip_trucks(id) ON DELETE SET NULL;
+
 ALTER TABLE trip_trucks ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Company isolation for trip_trucks" ON trip_trucks
@@ -614,6 +617,7 @@ CREATE POLICY "Company isolation for vehicle_registry" ON vehicle_registry
 
 CREATE INDEX trip_events_trip_timeline_idx ON trip_events (trip_id, event_date, event_time);
 CREATE INDEX trip_events_driver_timeline_idx ON trip_events (trip_id, driver_name, event_date, event_time);
+CREATE INDEX trip_events_truck_timeline_idx ON trip_events (trip_truck_id, event_date, event_time);
 CREATE INDEX trip_trucks_company_plate_idx ON trip_trucks (company_id, plate);
 CREATE INDEX trip_trucks_registry_details_idx ON trip_trucks (company_id, trip_id, plate, unloading_date);
 CREATE INDEX vehicle_registry_company_activity_idx ON vehicle_registry (company_id, last_seen_at DESC);

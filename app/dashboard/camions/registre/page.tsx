@@ -11,6 +11,7 @@ interface RegistryJourney {
   trip_id: string
   trip_reference: string
   departure_date: string | null
+  port_departure_date: string | null
   arrival_date: string | null
   origin: string
   destination: string
@@ -268,12 +269,14 @@ export default function RegistreCamionsPage() {
                   <th className="px-5 py-4">Client / BL</th>
                   <th className="px-5 py-4">Chargement</th>
                   <th className="px-5 py-4">Déchargement</th>
+                  <th className="px-5 py-4">Sortie du port</th>
+                  <th className="px-5 py-4">Arrivée Bamako</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-base">
                 {journeys.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center text-text-muted">
+                    <td colSpan={10} className="px-6 py-12 text-center text-text-muted">
                       Aucun camion enregistré dans les voyages de {year}.
                     </td>
                   </tr>
@@ -332,6 +335,16 @@ export default function RegistreCamionsPage() {
                     <td className="px-5 py-4 text-text-secondary">
                       {journey.unloading_date
                         ? new Date(`${journey.unloading_date}T00:00:00`).toLocaleDateString('fr-FR')
+                        : '-'}
+                    </td>
+                    <td className="px-5 py-4 text-text-secondary">
+                      {journey.port_departure_date
+                        ? new Date(`${journey.port_departure_date}T00:00:00`).toLocaleDateString('fr-FR')
+                        : '-'}
+                    </td>
+                    <td className="px-5 py-4 text-text-secondary">
+                      {journey.arrival_date
+                        ? new Date(`${journey.arrival_date}T00:00:00`).toLocaleDateString('fr-FR')
                         : '-'}
                     </td>
                   </tr>

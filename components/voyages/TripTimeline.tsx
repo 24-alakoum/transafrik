@@ -29,6 +29,7 @@ import {
 interface TripEvent {
   id: string
   event_type: TripEventInput['event_type']
+  trip_truck_id?: string | null
   driver_name?: string | null
   location?: string | null
   event_date: string
@@ -43,6 +44,7 @@ interface TripEvent {
 interface TripTimelineProps {
   tripId: string
   initialEvents?: TripEvent[]
+  tripTrucks?: Array<{ id: string; plate: string; is_own_truck: boolean }>
   availableDrivers?: string[]
   primaryDriverName?: string | null
   isClosed?: boolean
@@ -116,6 +118,7 @@ function buildDriverGroups(
 function EventFormModal({
   tripId,
   event,
+  tripTrucks,
   availableDrivers,
   primaryDriverName,
   onClose,
@@ -123,6 +126,7 @@ function EventFormModal({
 }: {
   tripId: string
   event?: TripEvent | null
+  tripTrucks: Array<{ id: string; plate: string; is_own_truck: boolean }>
   availableDrivers: string[]
   primaryDriverName?: string | null
   onClose: () => void
@@ -132,9 +136,10 @@ function EventFormModal({
   const isEditing = !!event
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm<TripEventInput>({
-    resolver: zodResolver(tripEventSchema),
+    resolver: zodResolver(tripEventSchema) as any,
     defaultValues: {
       event_type: event?.event_type || 'checkpoint',
+      trip_truck_id: event?.trip_truck_id || '',
       driver_name: event?.driver_name || primaryDriverName || availableDrivers[0] || '',
       location: event?.location || '',
       event_date: event?.event_date || new Date().toISOString().split('T')[0],
@@ -198,6 +203,25 @@ function EventFormModal({
             ))}
           </select>
         </div>
+
+        {tripTrucks.length > 0 && (
+          <div className="form-control w-full">
+            <label className="label pt-0">
+              <span className="label-text text-text-secondary font-medium">Camion concerné</span>
+            </label>
+            <select
+              {...register('trip_truck_id')}
+              className="select select-bordered bg-bg-surface border-border-base w-full"
+            >
+              <option value="">Tous les camions / non associé</option>
+              {tripTrucks.map((truck) => (
+                <option key={truck.id} value={truck.id}>
+                  {truck.plate} · {truck.is_own_truck ? 'Notre flotte' : 'Sous-traitant'}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <Input
           {...register('driver_name')}
@@ -276,6 +300,7 @@ function EventFormModal({
 export function TripTimeline({
   tripId,
   initialEvents = [],
+  tripTrucks = [],
   availableDrivers = [],
   primaryDriverName,
   isClosed = false,
@@ -404,6 +429,11 @@ export function TripTimeline({
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-sm font-semibold text-text-primary">{label}</span>
+                              {event.trip_truck_id && (
+                                <span className="text-[10px] px-1.5 py-0.5 bg-accent/10 text-accent rounded font-medium">
+                                  {tripTrucks.find((truck) => truck.id === event.trip_truck_id)?.plate || 'Camion'}
+                                </span>
+                              )}
                               {isDetentionType && event.is_billable && (
                                 <span className="text-[10px] px-1.5 py-0.5 bg-orange-500/20 text-orange-400 rounded font-medium">Facturable</span>
                               )}
@@ -477,6 +507,7 @@ export function TripTimeline({
         <EventFormModal
           tripId={tripId}
           event={editingEvent}
+          tripTrucks={tripTrucks}
           availableDrivers={availableDrivers}
           primaryDriverName={primaryDriverName}
           onClose={() => { setShowForm(false); setEditingEvent(null) }}
